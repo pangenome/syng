@@ -134,6 +134,19 @@ edges longer than 65535 bp, and adding one hap2 contig after it crashed.
 
 **Should be upstreamed** together with `dc18190`.
 
+### local — 64-bit kmer hash sizes, guarded `syngBWTmatchStart`, no stdout print in `syngBWTmatch`
+
+`kmerhash.c` shifted an `int` 1 by the table dimension (`1 << kh->dim`) in `kmerHashCreate`,
+`doubleTable`, `kmerHashWriteOneFile` and `kmerHashReadOneFile`. The table reaches dimension 31
+at about 322M distinct syncmers (0.3 x 2^30), where the shift is undefined: the write loop got a
+negative size and wrote no locations, and the mask lost its high bits. Now the shifts are 64-bit.
+`syngBWTmatchStart` read the node without the bounds check `syngBWTmatch` has, and called
+`rsDirSum` on a NULL run-length for a node no path enters; now it dies on an out-of-range node
+and returns a count of 0 for an empty one. `syngBWTmatch` printed "MATCH at %d node empty!" on
+stdout, where impg writes BED, PAF and GFA; the false return is the signal, so the print is gone.
+
+**Should be upstreamed.**
+
 ## Workflow for syncing upstream changes
 
 ```bash

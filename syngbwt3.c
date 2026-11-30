@@ -465,7 +465,7 @@ static inline bool syngBWTmatch (SyngBWT *sb, I32 k, I32 out, U32 off, U32 *low,
     die ("syngBWTnext: k %d >= arrayMax(sb->node) %lld", k, arrayMax(sb->node)) ;
   Node n = arr(sb->node,   kPos, Node) ;
   U8   s = arr(sb->status, kPos, U8) ;
-  if (!s) { printf ("MATCH at %d node empty!\n", k) ; return false ; }
+  if (!s) return false ; // no path enters this node
 
   // IMPG PATCH: atomic read, see above.
   if (__atomic_load_n (&pathCount, __ATOMIC_RELAXED) == PATH_DEBUG)
@@ -590,9 +590,12 @@ SyngBWTpath *syngBWTmatchStart (SyngBWT *sb, I32 startNode, U32 *high)
   if (high)
     { bool  isPositive = (startNode >= 0) ;
       I32   kPos = isPositive ? startNode : -startNode ;
+      if (kPos >= arrayMax(sb->node))
+	die ("syngBWTmatchStart: k %d >= arrayMax(sb->node) %lld", startNode, arrayMax(sb->node)) ;
       Node *n = arrp(sb->node,  kPos, Node) ;
       U8    s = arr(sb->status, kPos, U8) ;
-      if (isPositive)
+      if (!s) *high = 0 ; // no path enters this node
+      else if (isPositive)
 	if (s & NODE_SIMPLE_IN) *high = n->in.count ;
 	else *high = rsDirSum (n->in.rs) ; // could be rsLength (n.out.rs) ;
       else

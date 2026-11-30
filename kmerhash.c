@@ -23,7 +23,7 @@ KmerHash *kmerHashCreate (U64 initialSize, int len)
   kh->len = len ;
   kh->dim = 20 ;
   U64 size ;
-  for (size = 1 << kh->dim ; size < initialSize ; ++kh->dim, size <<= 1) ;
+  for (size = (U64)1 << kh->dim ; size < initialSize ; ++kh->dim, size <<= 1) ;
   kh->table = new0(size, I64) ;
   kh->mask = size - 1 ;
   kh->plen = (len+31) >> 5 ;
@@ -128,7 +128,7 @@ static void doubleTable (KmerHash *kh)
 {
   ++kh->dim ;
   I64 *newTable = new0 (((U64)1) << kh->dim, I64) ;
-  kh->mask = (1 << kh->dim) - 1 ;
+  kh->mask = ((I64)1 << kh->dim) - 1 ;
   U64  i ;
   for (i = 1 ; i <= kh->max ; ++i) // remap all the packed sequences into newTable
     { U64 loc = *packseq(kh,i) & kh->mask ;
@@ -219,7 +219,7 @@ bool kmerHashWriteOneFile (KmerHash *kh, OneFile *of)
   if (total) oneWriteLineDNA2bit (of, 'S', total << 5, (U8*)dna) ;
   
   // next find the locations of all the kmers and write them
-  I64 i, size = 1 << kh->dim, *loc0 = new(kh->max,I64), *loc = loc0 ;
+  I64 i, size = (I64)1 << kh->dim, *loc0 = new(kh->max,I64), *loc = loc0 ;
   for (i = 0 ; i < size ; ++i) if (kh->table[i]) loc[kh->table[i]-1] = i ;
   // similarly chunk the location buffer
   total = kh->max ;
@@ -235,7 +235,7 @@ KmerHash *kmerHashReadOneFile (OneFile *of)
   if (!of || !oneFileCheckSchemaText (of, schemaText) || !oneGoto (of, 't', 1)) return 0 ;
   
   oneReadLine (of) ;
-  KmerHash *kh = kmerHashCreate (1 << oneInt(of,2), oneInt(of,1)) ;
+  KmerHash *kh = kmerHashCreate ((U64)1 << oneInt(of,2), oneInt(of,1)) ;
   kh->max = oneInt(of,0) ;
 
   // read the DNA, maybe in chunks - assume they are at least multiple of 4bp, i.e. full bytes
