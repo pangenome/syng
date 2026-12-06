@@ -147,6 +147,20 @@ stdout, where impg writes BED, PAF and GFA; the false return is the signal, so t
 
 **Should be upstreamed.**
 
+### local — closed syncmers use the last k-mer of the sequence
+
+`syncmerIterator` and `syncmerNext` advanced the hash and then stopped when the sequence was
+consumed, so the hash of the last k-mer was dropped: a syncmer whose window ends at the last base
+was never selected, while one that starts at base 0 was. With syng's window of `w+1` k-mers
+(syng.c, syngmap.c) the window spans the whole `w+k` syncmer, so the two strands of a sequence then
+differ at its ends. On 2000 random 1 kb sequences with k 8 and window 56, a sequence and its
+reverse complement selected 80 and 83 different canonical syncmers in 159 sequences; now they
+select the same ones. The loops now stop before advancing, and the length check allows a sequence
+of exactly one window (`w+k-1` bases). With a window of `w` k-mers the one syncmer added at the
+end extends past the sequence, so the `w+k` syncmers that fit are unchanged.
+
+**Should be upstreamed.**
+
 ## Workflow for syncing upstream changes
 
 ```bash

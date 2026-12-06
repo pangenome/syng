@@ -186,7 +186,7 @@ bool minimizerNext (SeqhashIterator *si, U64 *kmer, int *pos, bool *isF) /* retu
 SeqhashIterator *syncmerIterator (Seqhash *sh, char *s, int len)
 {
   SeqhashIterator *si = seqhashIterator (sh, s, len) ;
-  if (len < sh->w + sh->k) si->isDone = true ; // because we are looking for w-mers not k-mers here
+  if (len < sh->w + sh->k - 1) si->isDone = true ; // w k-mers span w+k-1 bases
   if (si->isDone) return si ;
     
   /* store first w hashes in hash and set ->min */
@@ -200,8 +200,8 @@ SeqhashIterator *syncmerIterator (Seqhash *sh, char *s, int len)
   // si->iStart = 0 ; // from initialisation
   if (si->hash[0] == si->min || si->hash[sh->w-1] == si->min) return si ; // we are done
   while (true)
-    { U64 x = advanceHashRC (si, &si->isForward[si->iStart]) ;
-      if (si->s >= si->sEnd) { si->isDone = true ; return si ; }
+    { if (si->s >= si->sEnd) { si->isDone = true ; return si ; } // the last k-mer was used
+      U64 x = advanceHashRC (si, &si->isForward[si->iStart]) ;
       si->hash[si->iStart++] = x ;
       if (x <= si->min) // min at the end of the w-mer
 	{ si->min = x ; return si ; }
@@ -232,8 +232,8 @@ bool syncmerNext (SeqhashIterator *si, U64 *kmer, int *pos, bool *isF)
     }
   
   while (true) // move forwards to the next minimum
-    { U64 x = advanceHashRC (si, &si->isForward[si->iStart]) ;
-      if (si->s >= si->sEnd) { si->isDone = true ; return true ; }
+    { if (si->s >= si->sEnd) { si->isDone = true ; return true ; } // the last k-mer was used
+      U64 x = advanceHashRC (si, &si->isForward[si->iStart]) ;
       si->hash[si->iStart++] = x ;
       if (si->iStart == si->sh->w) { si->base += si->sh->w ; si->iStart = 0 ; }
       if (x <= si->min) // min at the end of the w-mer
