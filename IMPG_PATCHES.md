@@ -7,6 +7,11 @@ Keep this file current as patches are added, removed, or upstreamed.
 The `impg-integration` branch is older: it is an ancestor of `main` and holds
 only the first patches. Do not force-push `main`.
 
+impg does not compile this repository's `ONElib.c`. It links the one ONElib that the onecode
+crate compiles ([pangenome/onecode-rs](https://github.com/pangenome/onecode-rs),
+`ONEcode/ONElib.c`), which fastga-rs and sweepga link too. That copy carries the `ONElib.c`
+patches listed below, so port any `ONElib.c` change there as well, or it will not reach impg.
+
 ## Current patches (on `main`, newest last)
 
 ### `23b6547` — add impg FFI helper wrappers for static-inline functions
