@@ -161,7 +161,37 @@ end extends past the sequence, so the `w+k` syncmers that fit are unchanged.
 
 **Should be upstreamed.**
 
+## Upstream commits after the merge base `b659846`
+
+`main` does not merge `upstream/main`. On 2026-12-06 we reviewed the 10 upstream commits up to
+`5cc7703` (2026-10-13) and cherry-picked only the one that changes what impg runs. impg compiles
+the files listed in its `build.rs`, and its binary links this `ONElib.c`, not the copy in
+onecode-rs, so `ONElib.c` changes also apply to the `.1aln` files impg reads.
+
+Ported:
+
+- `9d2083a` support TMPDIR. `oneSchemaCreateFromText` and `oneSchemaCreateFromFile` wrote their
+  temporary schema files to `/tmp` even when `TMPDIR` was set, and impg creates a schema for every
+  ONE file it opens. The code is unchanged; only the HISTORY comment differs, because upstream's
+  lists `4c8ce85`, which we did not port.
+
+Not ported:
+
+| Commit | File | Why not |
+| :--- | :--- | :--- |
+| `4c8ce85` I64 list lengths | `ONElib.c` | Fails only for one list line of 2^28 bytes or more. impg writes khash lists in chunks of 2^22 integers (32 MiB) and 2^27 bp, and the longest GBWT run list on yeast11 has 131 entries. |
+| `a6aa2ba` + `80784ab` | `rskip.c` | Net code under impg's defines: `RSKIP_SEARCH_COUNT` counters (not defined), `DEBUG`-gated checks (`DEBUG` is 0 and `callCount` starts at 1), and a `.count` to `.sum` change that `80784ab` reverts. |
+| `3c8a9ce` file of file names | `syng.c` | impg does not compile `syng.c`. |
+| `f114b2b` | `syngbwt3.c` | Only code under `#ifdef RSKIP_SEARCH_COUNT`. |
+| `a4c39c7` | `syngmap.c` | impg does not compile `syngmap.c`. |
+| `28050a1` hExplore | `seqhash.c` | Only a `main` under `#ifdef H_EXPLORE`. |
+| `a4ed6ba` edge count > U16MAX | `syngbwt3.c` | `dc18190` already has the `!inNrun` read fix, and also handles a single edge with offset or count above 65535 and no runs. The extra `else if (inN > 0)` guard covers a node with one empty side, which impg indexes do not contain. |
+| `5cc7703` OpenRead endings | `ONElib.c` | Changes only a path that does not exist as given, or `nthreads > 1`. impg checks that `.1gbwt` and `.1khash` exist before opening them, and every caller in impg, fastga-rs and syng's compiled files passes 1 thread. |
+
 ## Workflow for syncing upstream changes
+
+The block below merges all of upstream. Since the review above we cherry-pick per commit instead,
+on a branch with a PR.
 
 ```bash
 cd vendor/syng
